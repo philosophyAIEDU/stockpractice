@@ -1,13 +1,1313 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>My Google AI Studio App</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<!DOCTYPE html>
+<html lang="ko" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>📈 나만의 AI 주식 가계부 | Stock Ledger</title>
 
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            heading: ['Outfit', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              800: '#5b21b6',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Glassmorphism custom components */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .dark .glass-card {
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.5);
+    }
+    .glass-input {
+      background: rgba(255, 255, 255, 0.5);
+      border: 1px solid rgba(203, 213, 225, 0.8);
+      transition: all 0.2s ease;
+    }
+    .dark .glass-input {
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(71, 85, 105, 0.5);
+      color: #f8fafc;
+    }
+    .glass-input:focus {
+      border-color: #8b5cf6;
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+      outline: none;
+    }
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+  </style>
+</head>
+<body class="h-full bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans transition-colors duration-300">
+  <!-- Main Grid Wrapper -->
+  <div class="min-h-screen flex flex-col">
+    <!-- Navbar Header -->
+    <header class="sticky top-0 z-40 w-full glass-card border-b border-slate-200/55 dark:border-slate-800/55 py-4 px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 bg-gradient-to-tr from-brand-600 to-indigo-500 rounded-xl text-white shadow-lg shadow-brand-500/20">
+          <i data-lucide="trending-up" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-bold font-heading tracking-tight bg-gradient-to-r from-brand-600 via-indigo-500 to-purple-600 dark:from-brand-400 dark:to-indigo-300 bg-clip-text text-transparent">
+            Stock Ledger
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">나만의 인공지능 주식 가계부</p>
+        </div>
+      </div>
+
+      <!-- Settings Panel -->
+      <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
+        <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 rounded-xl p-1.5 w-full sm:w-auto">
+          <i data-lucide="key" class="w-4 h-4 text-slate-400 dark:text-slate-500 ml-2"></i>
+          <input 
+            type="password" 
+            id="api-key-input" 
+            placeholder="Gemini API Key 입력" 
+            class="bg-transparent border-none text-xs focus:outline-none w-full sm:w-48 px-1 py-1 text-slate-700 dark:text-slate-200" 
+          />
+          <button 
+            id="save-api-key-btn" 
+            class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-lg text-xs font-semibold shadow transition-all whitespace-nowrap active:scale-95 cursor-pointer"
+          >
+            저장
+          </button>
+        </div>
+        
+        <!-- Theme Toggle -->
+        <button 
+          id="theme-toggle-btn" 
+          class="p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800/80 rounded-xl text-slate-600 dark:text-slate-400 transition-all cursor-pointer"
+          aria-label="화면 모드 전환"
+        >
+          <i data-lucide="sun" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
+      
+      <!-- Left Column: Summary Dashboard & Charts -->
+      <section class="lg:col-span-5 flex flex-col gap-6 md:gap-8">
+        
+        <!-- Summary Cards Grid -->
+        <div class="grid grid-cols-3 gap-3">
+          <!-- Card 1: Total Invested -->
+          <div class="glass-card rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <i data-lucide="wallet" class="w-3.5 h-3.5"></i>
+              총 투자금액
+            </span>
+            <div class="mt-2 text-sm md:text-lg font-bold truncate tracking-tight text-slate-800 dark:text-slate-100" id="total-invested">
+              ₩0
+            </div>
+          </div>
+          <!-- Card 2: Total Value -->
+          <div class="glass-card rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <i data-lucide="line-chart" class="w-3.5 h-3.5"></i>
+              총 평가금액
+            </span>
+            <div class="mt-2 text-sm md:text-lg font-bold truncate tracking-tight text-slate-800 dark:text-slate-100" id="total-value">
+              ₩0
+            </div>
+          </div>
+          <!-- Card 3: Return Rate -->
+          <div class="glass-card rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <i data-lucide="percent" class="w-3.5 h-3.5"></i>
+              총 수익률
+            </span>
+            <div class="mt-2 text-sm md:text-lg font-extrabold truncate tracking-tight text-slate-700 dark:text-slate-200" id="total-return-pct">
+              0.00%
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Card Container -->
+        <div id="charts-wrapper-card" class="glass-card rounded-2xl p-6 shadow-md flex flex-col gap-6">
+          <div class="flex items-center justify-between">
+            <h2 class="text-md font-bold font-heading tracking-tight flex items-center gap-2">
+              <i data-lucide="pie-chart" class="w-4 h-4 text-brand-500"></i>
+              포트폴리오 통계
+            </h2>
+          </div>
+          <!-- Donut Chart Container -->
+          <div class="flex flex-col items-center justify-center border-b border-slate-200/50 dark:border-slate-800/50 pb-6">
+            <span class="text-xs font-semibold text-slate-400 dark:text-slate-500 mb-3">자산 비중 (평가금액 기준)</span>
+            <div class="relative w-full max-w-[220px] h-[220px]">
+              <canvas id="portfolio-chart"></canvas>
+            </div>
+          </div>
+          <!-- Bar Chart Container -->
+          <div class="flex flex-col">
+            <span class="text-xs font-semibold text-slate-400 dark:text-slate-500 mb-3">종목별 수익률 (%)</span>
+            <div class="w-full min-h-[160px] relative">
+              <canvas id="return-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gemini AI Advice Card -->
+        <div class="glass-card rounded-2xl p-6 shadow-md flex flex-col gap-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-md font-bold font-heading tracking-tight flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4.5 h-4.5 text-indigo-500 dark:text-indigo-400"></i>
+              Gemini AI 투자 포트폴리오 조언
+            </h2>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            현재 구성된 포트폴리오를 기반으로 분산도, 리스크, 개선 방안 등에 대해 Gemini AI의 조언을 받아보세요.
+          </p>
+          <button 
+            id="get-advice-btn" 
+            class="w-full py-3 px-4 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-lg shadow-brand-500/10 hover:shadow-brand-500/25 transition-all flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer"
+          >
+            <i data-lucide="brain" class="w-4 h-4"></i>
+            AI 투자 조언 받기
+          </button>
+
+          <!-- Loading Indicator -->
+          <div id="ai-loading" class="hidden flex flex-col items-center justify-center py-8 gap-3">
+            <div class="w-8 h-8 border-4 border-brand-500/30 border-t-brand-600 rounded-full animate-spin"></div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 animate-pulse">포트폴리오 분석 대기 중...</p>
+          </div>
+
+          <!-- AI Response Box -->
+          <div id="ai-response-box" class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed max-h-[350px] overflow-y-auto bg-slate-100/60 dark:bg-slate-900/40 rounded-xl p-4 border border-slate-200/50 dark:border-slate-800/50 hidden">
+            <!-- Dynamic AI advice response will insert here -->
+          </div>
+
+          <!-- AI Advice History Panel -->
+          <div class="border-t border-slate-200/50 dark:border-slate-800/50 pt-4">
+            <h3 class="text-xs font-semibold text-slate-400 dark:text-slate-500 mb-3 flex items-center gap-1">
+              <i data-lucide="history" class="w-3.5 h-3.5"></i>
+              최근 조언 내역 (최대 5개)
+            </h3>
+            <ul id="ai-history-list" class="flex flex-col gap-2">
+              <!-- AI recommendation history items -->
+            </ul>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Right Column: Stock cards list & control panel -->
+      <section class="lg:col-span-7 flex flex-col gap-6">
+        
+        <!-- List Header -->
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold font-heading tracking-tight flex items-center gap-2 text-slate-800 dark:text-slate-100">
+              <i data-lucide="list" class="w-5 h-5 text-indigo-500"></i>
+              보유 종목 리스트
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">보유하고 있는 주식의 정보를 관리하세요.</p>
+          </div>
+          <button 
+            id="add-stock-btn" 
+            class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer"
+          >
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            종목 추가
+          </button>
+        </div>
+
+        <!-- Empty State UI -->
+        <div id="empty-state" class="glass-card rounded-2xl p-12 text-center flex flex-col items-center justify-center gap-4 min-h-[300px]">
+          <div class="p-4 bg-slate-100 dark:bg-slate-900 rounded-full text-slate-400 dark:text-slate-600">
+            <i data-lucide="folder-open" class="w-10 h-10"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-300">추가된 종목이 없습니다</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-[260px] mx-auto leading-relaxed">
+              우측 상단의 "종목 추가" 버튼을 눌러 나의 포트폴리오를 등록해 보세요.
+            </p>
+          </div>
+        </div>
+
+        <!-- Stock Cards Container Grid -->
+        <div id="stock-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 hidden">
+          <!-- Dynamic stock cards will be rendered here -->
+        </div>
+
+      </section>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="mt-auto py-6 text-center text-[10px] text-slate-400 dark:text-slate-600 border-t border-slate-200/30 dark:border-slate-800/30">
+      <p>© 2026 Stock Ledger. * 1 USD = ₩1,350 환율 기준으로 자산 합산 및 전체 통계가 계산됩니다.</p>
+    </footer>
+  </div>
+
+  <!-- Add/Edit Stock Modal Dialog -->
+  <div 
+    id="stock-modal" 
+    class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm px-4 hidden transition-opacity duration-300 opacity-0"
+  >
+    <div class="glass-card rounded-2xl w-full max-w-md shadow-2xl overflow-hidden transform transition-all duration-300 scale-95 opacity-0 flex flex-col" id="modal-container">
+      <div class="px-6 py-4 bg-slate-100/50 dark:bg-slate-900/50 border-b border-slate-200/50 dark:border-slate-800/50 flex items-center justify-between">
+        <h3 id="modal-title" class="font-bold text-slate-800 dark:text-slate-100 text-sm md:text-base flex items-center gap-1.5">
+          <i data-lucide="edit-3" class="w-4 h-4 text-brand-500"></i>
+          종목 추가
+        </h3>
+        <button id="modal-close-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-4.5 h-4.5"></i>
+        </button>
+      </div>
+
+      <form id="stock-form" class="p-6 flex flex-col gap-4 text-xs">
+        
+        <!-- Standard fields -->
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="stock-ticker" class="block font-semibold text-slate-600 dark:text-slate-400 mb-1.5">종목 코드 (Ticker)</label>
+            <input type="text" id="stock-ticker" placeholder="예: 005930 또는 AAPL" class="glass-input w-full rounded-lg px-3 py-2 text-xs" required />
+          </div>
+          <div>
+            <label for="stock-name" class="block font-semibold text-slate-600 dark:text-slate-400 mb-1.5">종목 이름</label>
+            <input type="text" id="stock-name" placeholder="예: 삼성전자" class="glass-input w-full rounded-lg px-3 py-2 text-xs" required />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="stock-currency" class="block font-semibold text-slate-600 dark:text-slate-400 mb-1.5">거래 통화</label>
+            <select id="stock-currency" class="glass-input w-full rounded-lg px-3 py-2 text-xs focus:ring-2 focus:ring-brand-500 cursor-pointer">
+              <option value="KRW">KRW (₩)</option>
+              <option value="USD">USD ($)</option>
+            </select>
+          </div>
+          <div>
+            <label for="stock-quantity" class="block font-semibold text-slate-600 dark:text-slate-400 mb-1.5">보유 수량 (주)</label>
+            <input type="number" id="stock-quantity" step="any" placeholder="예: 10" class="glass-input w-full rounded-lg px-3 py-2 text-xs" required min="0.00001" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label for="stock-avg-price" class="block font-semibold text-slate-600 dark:text-slate-400 mb-1.5">평균 매수 단가</label>
+            <input type="number" id="stock-avg-price" step="any" placeholder="예: 72000" class="glass-input w-full rounded-lg px-3 py-2 text-xs" required min="0.00001" />
+          </div>
+          <div>
+            <label for="stock-current-price" class="block font-semibold text-slate-600 dark:text-slate-400 mb-1.5">현재 시장가</label>
+            <input type="number" id="stock-current-price" step="any" placeholder="예: 75000" class="glass-input w-full rounded-lg px-3 py-2 text-xs" required min="0.00001" />
+          </div>
+        </div>
+
+        <!-- Warning block -->
+        <div class="text-[10px] text-slate-400 dark:text-slate-500 leading-relaxed bg-slate-100/50 dark:bg-slate-900/50 p-2.5 rounded-lg border border-slate-200/30 dark:border-slate-800/30 mt-1">
+          💡 입력값은 부동소수점을 지원하며 수량과 가격은 0보다 커야 합니다.
+        </div>
+
+        <!-- Dialog buttons -->
+        <div class="flex items-center justify-end gap-3 mt-4 pt-4 border-t border-slate-200/50 dark:border-slate-800/50">
+          <button 
+            type="button" 
+            id="modal-cancel-btn" 
+            class="px-4 py-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-xl font-bold transition-all active:scale-95 cursor-pointer"
+          >
+            취소
+          </button>
+          <button 
+            type="button" 
+            id="modal-save-btn" 
+            class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-bold shadow transition-all active:scale-95 cursor-pointer"
+          >
+            저장
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Application JS Logic -->
+  <script>
+    /**
+     * @typedef {Object} StockItem
+     * @property {string} id - Unique stock entry identifier
+     * @property {string} ticker - Ticker code
+     * @property {string} name - Stock name
+     * @property {number} quantity - Holding amount
+     * @property {number} avgPrice - Purchase unit price
+     * @property {number} currentPrice - Current unit price
+     * @property {string} currency - Trading Currency: KRW or USD
+     */
+
+    /**
+     * @typedef {Object} AIHistoryItem
+     * @property {string} timestamp - Advice requested date ISO String
+     * @property {string} response - AI response content
+     */
+
+    /**
+     * Centralized Application State
+     * @type {{
+     *  apiKey: string,
+     *  portfolio: StockItem[],
+     *  aiHistory: AIHistoryItem[],
+     *  editingId: string|null,
+     *  isDarkMode: boolean
+     * }}
+     */
+    const AppState = {
+      apiKey: '',
+      portfolio: [],
+      aiHistory: [],
+      editingId: null,
+      isDarkMode: false
+    };
+
+    // Constants
+    const STORAGE_KEY = 'stock-ledger-v1';
+    const EXCHANGE_RATE = 1350; // Mock rate: 1 USD = 1,350 KRW
+    const CHART_COLORS = [
+      'rgba(99, 102, 241, 0.85)',  // Indigo
+      'rgba(59, 130, 246, 0.85)',  // Blue
+      'rgba(16, 185, 129, 0.85)',  // Emerald
+      'rgba(245, 158, 11, 0.85)',  // Amber
+      'rgba(139, 92, 246, 0.85)',  // Violet
+      'rgba(236, 72, 153, 0.85)',  // Pink
+      'rgba(6, 182, 212, 0.85)',   // Cyan
+      'rgba(244, 63, 94, 0.85)',   // Rose
+      'rgba(20, 184, 166, 0.85)',  // Teal
+      'rgba(249, 115, 22, 0.85)'   // Orange
+    ];
+    const CHART_BORDER_COLORS = [
+      'rgb(99, 102, 241)',
+      'rgb(59, 130, 246)',
+      'rgb(16, 185, 129)',
+      'rgb(245, 158, 11)',
+      'rgb(139, 92, 246)',
+      'rgb(236, 72, 153)',
+      'rgb(6, 182, 212)',
+      'rgb(244, 63, 94)',
+      'rgb(20, 184, 166)',
+      'rgb(249, 115, 22)'
+    ];
+
+    // Global Chart.js Instances
+    let portfolioChartInstance = null;
+    let returnChartInstance = null;
+
+    /* =========================================================================
+       [1] State Management
+       ========================================================================= */
+
+    /**
+     * Loads application state from local storage.
+     * Integrates robust try-catch block for fail-safe parsing.
+     * @returns {void}
+     */
+    function loadState() {
+      try {
+        const serialized = localStorage.getItem(STORAGE_KEY);
+        if (serialized) {
+          const parsed = JSON.parse(serialized);
+          if (parsed && typeof parsed === 'object') {
+            AppState.apiKey = parsed.apiKey || '';
+            AppState.portfolio = parsed.portfolio || [];
+            AppState.aiHistory = parsed.aiHistory || [];
+            AppState.isDarkMode = parsed.isDarkMode || false;
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('⚠️ localStorage parsing failed. Resetting state.', err);
+      }
+      // Reset to default on failure or empty storage
+      AppState.apiKey = '';
+      AppState.portfolio = [];
+      AppState.aiHistory = [];
+      AppState.isDarkMode = false;
+    }
+
+    /**
+     * Saves AppState to localStorage.
+     * @returns {void}
+     */
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          apiKey: AppState.apiKey,
+          portfolio: AppState.portfolio,
+          aiHistory: AppState.aiHistory,
+          isDarkMode: AppState.isDarkMode
+        }));
+      } catch (err) {
+        console.error('⚠️ Failed to save state to localStorage.', err);
+      }
+    }
+
+    /* =========================================================================
+       [2] CRUD Modal Controls
+       ========================================================================= */
+
+    /**
+     * Opens stock edit/addition modal dialog.
+     * Toggles visible classes and manages animations.
+     * @returns {void}
+     */
+    function openModal() {
+      const modal = document.getElementById('stock-modal');
+      const container = document.getElementById('modal-container');
+      
+      modal.classList.remove('hidden');
+      // Trigger animations
+      setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        container.classList.remove('opacity-0', 'scale-95');
+      }, 20);
+    }
+
+    /**
+     * Closes the stock modal.
+     * Resets input elements and editing variables.
+     * @returns {void}
+     */
+    function closeModal() {
+      const modal = document.getElementById('stock-modal');
+      const container = document.getElementById('modal-container');
+      
+      modal.classList.add('opacity-0');
+      container.classList.add('opacity-0', 'scale-95');
+      
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        document.getElementById('stock-form').reset();
+        AppState.editingId = null;
+      }, 250);
+    }
+
+    /**
+     * Populates modal input values with edited stock properties.
+     * @param {StockItem} stock - The stock details to populate
+     * @returns {void}
+     */
+    function populateModal(stock) {
+      document.getElementById('stock-ticker').value = stock.ticker;
+      document.getElementById('stock-name').value = stock.name;
+      document.getElementById('stock-quantity').value = stock.quantity;
+      document.getElementById('stock-avg-price').value = stock.avgPrice;
+      document.getElementById('stock-current-price').value = stock.currentPrice;
+      document.getElementById('stock-currency').value = stock.currency;
+    }
+
+    /**
+     * Triggers addition flow, opens empty modal dialog.
+     * @returns {void}
+     */
+    function handleAddStockClick() {
+      AppState.editingId = null;
+      document.getElementById('modal-title').innerHTML = `
+        <i data-lucide="plus" class="w-4 h-4 text-brand-500"></i> 종목 추가
+      `;
+      lucide.createIcons();
+      openModal();
+    }
+
+    /**
+     * Saves stock changes (Creates new stock or edits existing one).
+     * Validates inputs values before persisting.
+     * @returns {void}
+     */
+    function saveStock() {
+      const ticker = document.getElementById('stock-ticker').value.trim();
+      const name = document.getElementById('stock-name').value.trim();
+      const quantity = parseFloat(document.getElementById('stock-quantity').value);
+      const avgPrice = parseFloat(document.getElementById('stock-avg-price').value);
+      const currentPrice = parseFloat(document.getElementById('stock-current-price').value);
+      const currency = document.getElementById('stock-currency').value;
+
+      // Inputs validations
+      if (!ticker || !name) {
+        alert('종목 코드와 종목 이름을 모두 입력해 주세요.');
+        return;
+      }
+      if (isNaN(quantity) || quantity <= 0) {
+        alert('보유 수량은 0보다 커야 합니다.');
+        return;
+      }
+      if (isNaN(avgPrice) || avgPrice <= 0) {
+        alert('평균 매수 단가는 0보다 커야 합니다.');
+        return;
+      }
+      if (isNaN(currentPrice) || currentPrice <= 0) {
+        alert('현재 시장가는 0보다 커야 합니다.');
+        return;
+      }
+
+      if (AppState.editingId !== null) {
+        // Edit mode
+        const index = AppState.portfolio.findIndex(item => item.id === AppState.editingId);
+        if (index !== -1) {
+          AppState.portfolio[index] = {
+            id: AppState.editingId,
+            ticker,
+            name,
+            quantity,
+            avgPrice,
+            currentPrice,
+            currency
+          };
+        }
+      } else {
+        // Add mode
+        const newStock = {
+          id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+          ticker,
+          name,
+          quantity,
+          avgPrice,
+          currentPrice,
+          currency
+        };
+        AppState.portfolio.push(newStock);
+      }
+
+      saveState();
+      closeModal();
+      renderApp();
+    }
+
+    /**
+     * Deletes a stock item by its ID.
+     * Requires explicit confirmation.
+     * @param {string} id - The stock entry ID to delete
+     * @returns {void}
+     */
+    function deleteStock(id) {
+      if (confirm('이 종목을 삭제하시겠습니까?')) {
+        AppState.portfolio = AppState.portfolio.filter(item => item.id !== id);
+        saveState();
+        renderApp();
+      }
+    }
+
+    /**
+     * Edits a stock item, pre-populating the modal forms.
+     * @param {string} id - The stock entry ID to edit
+     * @returns {void}
+     */
+    function editStock(id) {
+      const stock = AppState.portfolio.find(item => item.id === id);
+      if (stock) {
+        AppState.editingId = id;
+        document.getElementById('modal-title').innerHTML = `
+          <i data-lucide="edit-3" class="w-4 h-4 text-brand-500"></i> 종목 수정
+        `;
+        lucide.createIcons();
+        populateModal(stock);
+        openModal();
+      }
+    }
+
+    /* =========================================================================
+       [3] Calculations & Formatter Utilities
+       ========================================================================= */
+
+    /**
+     * Formats numerical value to regional currency format (KRW or USD).
+     * @param {number} value - The numeric value
+     * @param {string} currency - Currency designation ('KRW' or 'USD')
+     * @returns {string} The formatted local currency string
+     */
+    function formatCurrency(value, currency) {
+      try {
+        if (currency === 'USD') {
+          return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+        }
+        return new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' }).format(value);
+      } catch (err) {
+        console.error('⚠️ Currency formatting error', err);
+        return value.toString();
+      }
+    }
+
+    /**
+     * Formats percentages nicely with a '+' or '-' symbol and 2 decimal points.
+     * @param {number} value - The rate value
+     * @returns {string} Formatted percentage
+     */
+    function formatPercent(value) {
+      try {
+        const formatted = new Intl.NumberFormat('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        }).format(value);
+        return (value >= 0 ? '+' : '') + formatted + '%';
+      } catch (err) {
+        console.error('⚠️ Percentage formatting error', err);
+        return value.toString();
+      }
+    }
+
+    /**
+     * Formats a date string to Korean local date string format.
+     * @param {string} isoString - ISO formatted date string
+     * @returns {string} Korean display date
+     */
+    function formatKoreanDate(isoString) {
+      try {
+        const date = new Date(isoString);
+        return date.toLocaleDateString('ko-KR', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric', 
+          weekday: 'short' 
+        }) + ' ' + date.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+      } catch (err) {
+        console.error('⚠️ Date formatting error', err);
+        return isoString;
+      }
+    }
+
+    /* =========================================================================
+       [4] DOM Render Methods
+       ========================================================================= */
+
+    /**
+     * Renders UI application layers including stats, list, empty states, and charts.
+     * @returns {void}
+     */
+    function renderApp() {
+      const emptyStateEl = document.getElementById('empty-state');
+      const cardsContainerEl = document.getElementById('stock-cards-container');
+      const chartsCardEl = document.getElementById('charts-wrapper-card');
+      const portfolio = AppState.portfolio;
+
+      if (portfolio.length === 0) {
+        // Toggle empty state
+        emptyStateEl.classList.remove('hidden');
+        cardsContainerEl.classList.add('hidden');
+        chartsCardEl.classList.add('hidden');
+        
+        // Update summary dashboard numbers to 0
+        document.getElementById('total-invested').textContent = formatCurrency(0, 'KRW');
+        document.getElementById('total-value').textContent = formatCurrency(0, 'KRW');
+        
+        const returnPctEl = document.getElementById('total-return-pct');
+        returnPctEl.textContent = '0.00%';
+        returnPctEl.className = 'mt-2 text-sm md:text-lg font-extrabold truncate tracking-tight text-slate-500';
+        
+        // Destroy active chart instances if they exist
+        if (portfolioChartInstance) {
+          portfolioChartInstance.destroy();
+          portfolioChartInstance = null;
+        }
+        if (returnChartInstance) {
+          returnChartInstance.destroy();
+          returnChartInstance = null;
+        }
+      } else {
+        emptyStateEl.classList.add('hidden');
+        cardsContainerEl.classList.remove('hidden');
+        chartsCardEl.classList.remove('hidden');
+
+        // Calculations & Rendering
+        renderDashboardStats();
+        renderStockCards();
+        renderCharts();
+      }
+
+      // Refresh icons
+      lucide.createIcons();
+    }
+
+    /**
+     * Calculates combined stats (converting USD to KRW for unified sum) and updates the top dashboard cards.
+     * @returns {void}
+     */
+    function renderDashboardStats() {
+      let totalInvestedKRW = 0;
+      let totalValueKRW = 0;
+
+      AppState.portfolio.forEach(stock => {
+        const quantity = stock.quantity;
+        const investedAmount = stock.avgPrice * quantity;
+        const evaluationAmount = stock.currentPrice * quantity;
+
+        // Convert USD based on static conversion rate
+        const factor = stock.currency === 'USD' ? EXCHANGE_RATE : 1;
+        
+        totalInvestedKRW += (investedAmount * factor);
+        totalValueKRW += (evaluationAmount * factor);
+      });
+
+      const totalProfitLoss = totalValueKRW - totalInvestedKRW;
+      const totalReturnPct = totalInvestedKRW > 0 ? (totalProfitLoss / totalInvestedKRW) * 100 : 0;
+
+      // Update text values
+      document.getElementById('total-invested').textContent = formatCurrency(totalInvestedKRW, 'KRW');
+      document.getElementById('total-value').textContent = formatCurrency(totalValueKRW, 'KRW');
+      
+      const returnPctEl = document.getElementById('total-return-pct');
+      returnPctEl.textContent = formatPercent(totalReturnPct);
+      
+      // Dynamic colors
+      returnPctEl.classList.remove('text-slate-500', 'text-emerald-500', 'text-red-400');
+      if (totalProfitLoss > 0) {
+        returnPctEl.classList.add('text-emerald-500');
+      } else if (totalProfitLoss < 0) {
+        returnPctEl.classList.add('text-red-400');
+      } else {
+        returnPctEl.classList.add('text-slate-500');
+      }
+    }
+
+    /**
+     * Dynamically builds the grid list of individual stock card components.
+     * @returns {void}
+     */
+    function renderStockCards() {
+      const container = document.getElementById('stock-cards-container');
+      container.innerHTML = '';
+
+      AppState.portfolio.forEach(stock => {
+        const invested = stock.avgPrice * stock.quantity;
+        const valuation = stock.currentPrice * stock.quantity;
+        const profitLoss = valuation - invested;
+        const returnPct = invested > 0 ? (profitLoss / invested) * 100 : 0;
+
+        const isPositive = profitLoss >= 0;
+        const sideColorClass = isPositive ? 'bg-emerald-500' : 'bg-red-400';
+        const profitLossTextClass = isPositive ? 'text-emerald-500' : 'text-red-400';
+
+        const card = document.createElement('div');
+        card.className = 'stock-card glass-card rounded-2xl shadow-sm flex relative overflow-hidden transition-all duration-300 hover:translate-y-[-2px] hover:shadow-md border-l-4 ' + (isPositive ? 'border-emerald-500/80' : 'border-red-400/80');
+        
+        card.innerHTML = `
+          <div class="p-5 w-full flex flex-col justify-between gap-4">
+            
+            <!-- Card Header -->
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold tracking-wider px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 uppercase">
+                    ${stock.ticker}
+                  </span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-800/20 text-brand-600 dark:text-brand-400">
+                    ${stock.currency}
+                  </span>
+                </div>
+                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100 mt-1.5 font-heading truncate max-w-[150px]">
+                  ${stock.name}
+                </h3>
+              </div>
+              
+              <!-- Action Controls -->
+              <div class="flex items-center gap-1">
+                <button 
+                  onclick="editStock('${stock.id}')"
+                  class="edit-btn p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  title="종목 수정"
+                >
+                  <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                </button>
+                <button 
+                  onclick="deleteStock('${stock.id}')"
+                  class="delete-btn p-1.5 text-slate-400 hover:text-rose-500 transition-colors rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  title="종목 삭제"
+                >
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Card Body / Stats -->
+            <div class="grid grid-cols-2 gap-y-2.5 gap-x-2 border-t border-slate-200/50 dark:border-slate-800/50 pt-3 text-[11px]">
+              <div>
+                <span class="text-slate-400 dark:text-slate-500 block">보유 수량</span>
+                <span class="font-semibold text-slate-700 dark:text-slate-300 font-mono">${stock.quantity.toLocaleString()} 주</span>
+              </div>
+              <div>
+                <span class="text-slate-400 dark:text-slate-500 block">평가 금액</span>
+                <span class="font-semibold text-slate-700 dark:text-slate-300 font-mono">${formatCurrency(valuation, stock.currency)}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 dark:text-slate-500 block">평균 단가</span>
+                <span class="font-medium text-slate-600 dark:text-slate-400 font-mono">${formatCurrency(stock.avgPrice, stock.currency)}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 dark:text-slate-500 block">현재 시장가</span>
+                <span class="font-medium text-slate-600 dark:text-slate-400 font-mono">${formatCurrency(stock.currentPrice, stock.currency)}</span>
+              </div>
+            </div>
+
+            <!-- ROI Summary Pill -->
+            <div class="flex items-center justify-between border-t border-slate-200/30 dark:border-slate-800/30 pt-3 mt-1 bg-slate-50/50 dark:bg-slate-900/30 -mx-5 -mb-5 px-5 py-2">
+              <span class="text-[10px] text-slate-400 dark:text-slate-500">평가손익 / 수익률</span>
+              <span class="font-bold font-mono text-xs ${profitLossTextClass}">
+                ${isPositive ? '+' : ''}${formatCurrency(profitLoss, stock.currency)} (${formatPercent(returnPct)})
+              </span>
+            </div>
+
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    /* =========================================================================
+       [5] Chart.js Rendering Logic
+       ========================================================================= */
+
+    /**
+     * Initializes or updates Chart.js instances with current portfolio datasets.
+     * @returns {void}
+     */
+    function renderCharts() {
+      const portfolio = AppState.portfolio;
+      if (portfolio.length === 0) return;
+
+      // Map labels and valuations (convert USD to KRW valuation share for consistent pie proportions)
+      const labels = portfolio.map(stock => stock.name);
+      
+      const valuesValuation = portfolio.map(stock => {
+        const factor = stock.currency === 'USD' ? EXCHANGE_RATE : 1;
+        return (stock.currentPrice * stock.quantity) * factor;
+      });
+
+      const returnRates = portfolio.map(stock => {
+        const invested = stock.avgPrice * stock.quantity;
+        const val = stock.currentPrice * stock.quantity;
+        return invested > 0 ? ((val - invested) / invested) * 100 : 0;
+      });
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const textCol = isDark ? '#94a3b8' : '#64748b';
+      const borderCol = isDark ? '#1e293b' : '#f1f5f9';
+
+      /* --- 1. Portfolio Valuation Donut Chart --- */
+      const donutCtx = document.getElementById('portfolio-chart').getContext('2d');
+      const donutColors = CHART_COLORS.slice(0, portfolio.length);
+      const donutBorderColors = CHART_BORDER_COLORS.slice(0, portfolio.length);
+
+      if (portfolioChartInstance) {
+        // Update dataset parameters
+        portfolioChartInstance.data.labels = labels;
+        portfolioChartInstance.data.datasets[0].data = valuesValuation;
+        portfolioChartInstance.data.datasets[0].backgroundColor = donutColors;
+        portfolioChartInstance.data.datasets[0].borderColor = isDark ? 'rgba(15, 23, 42, 1)' : 'rgba(255, 255, 255, 1)';
+        portfolioChartInstance.options.plugins.legend.labels.color = textCol;
+        portfolioChartInstance.update();
+      } else {
+        // Build new configuration
+        portfolioChartInstance = new Chart(donutCtx, {
+          type: 'doughnut',
+          data: {
+            labels: labels,
+            datasets: [{
+              data: valuesValuation,
+              backgroundColor: donutColors,
+              borderColor: isDark ? 'rgba(15, 23, 42, 1)' : 'rgba(255, 255, 255, 1)',
+              borderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  boxWidth: 10,
+                  padding: 8,
+                  font: { size: 9 },
+                  color: textCol
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    const value = context.raw;
+                    return ` ${context.label}: ₩${value.toLocaleString()}`;
+                  }
+                }
+              }
+            },
+            cutout: '60%'
+          }
+        });
+      }
+
+      /* --- 2. Return Rates Horizontal Bar Chart --- */
+      const barCtx = document.getElementById('return-chart').getContext('2d');
+      // Determine bar color by gains vs losses: Emerald for profit (#10B981), Rose/Red for loss (#F87171)
+      const barColors = returnRates.map(rate => rate >= 0 ? '#10B981' : '#F87171');
+
+      if (returnChartInstance) {
+        // Update datasets
+        returnChartInstance.data.labels = labels;
+        returnChartInstance.data.datasets[0].data = returnRates;
+        returnChartInstance.data.datasets[0].backgroundColor = barColors;
+        returnChartInstance.options.scales.x.ticks.color = textCol;
+        returnChartInstance.options.scales.y.ticks.color = textCol;
+        returnChartInstance.options.scales.x.grid.color = borderCol;
+        returnChartInstance.options.scales.y.grid.color = borderCol;
+        returnChartInstance.update();
+      } else {
+        returnChartInstance = new Chart(barCtx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: '수익률 (%)',
+              data: returnRates,
+              backgroundColor: barColors,
+              borderRadius: 6,
+              borderWidth: 0,
+              barThickness: 16
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                ticks: {
+                  color: textCol,
+                  font: { size: 9 },
+                  callback: function(value) {
+                    return value + '%';
+                  }
+                },
+                grid: { color: borderCol }
+              },
+              y: {
+                ticks: {
+                  color: textCol,
+                  font: { size: 10 }
+                },
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    const formatted = context.raw.toFixed(2);
+                    return ` 수익률: ${context.raw >= 0 ? '+' : ''}${formatted}%`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    /* =========================================================================
+       [6] Gemini AI Portfolio Advisor Integration
+       ========================================================================= */
+
+    /**
+     * Requests recommendation advice from Gemini AI Advisor model.
+     * Formulates user portfolio prompts, calls API endpoints, parses data, and manages history limits.
+     * @returns {Promise<void>}
+     */
+    async function requestAIAdvice() {
+      // Validate inputs
+      if (!AppState.apiKey) {
+        alert('API 키를 먼저 저장해주세요.');
+        return;
+      }
+      if (AppState.portfolio.length === 0) {
+        alert('종목을 먼저 추가해주세요.');
+        return;
+      }
+
+      const adviceBtn = document.getElementById('get-advice-btn');
+      const loader = document.getElementById('ai-loading');
+      const responseBox = document.getElementById('ai-response-box');
+
+      // Toggles loader UI
+      adviceBtn.disabled = true;
+      adviceBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      loader.classList.remove('hidden');
+      responseBox.classList.add('hidden');
+      responseBox.textContent = '';
+
+      // Create Prompt content
+      let prompt = `당신은 전문 주식 투자 어드바이저입니다.\n아래는 사용자의 현재 주식 포트폴리오입니다:\n\n`;
+      
+      let totalInvestedUnified = 0;
+      let totalValueUnified = 0;
+
+      AppState.portfolio.forEach(stock => {
+        const valuation = stock.currentPrice * stock.quantity;
+        const invested = stock.avgPrice * stock.quantity;
+        const profitLoss = valuation - invested;
+        const returnRate = invested > 0 ? (profitLoss / invested) * 100 : 0;
+        
+        const factor = stock.currency === 'USD' ? EXCHANGE_RATE : 1;
+        totalInvestedUnified += (invested * factor);
+        totalValueUnified += (valuation * factor);
+
+        const market = stock.currency === 'KRW' ? 'KRX' : 'NASDAQ';
+        const prefix = profitLoss >= 0 ? '+' : '';
+        
+        prompt += `${stock.name}(${stock.ticker}) / ${market}\n`;
+        prompt += `보유: ${stock.quantity}주 | 평균단가: ${formatCurrency(stock.avgPrice, stock.currency)}\n`;
+        prompt += `현재가: ${formatCurrency(stock.currentPrice, stock.currency)} | 평가손익: ${prefix}${formatCurrency(profitLoss, stock.currency)} (${formatPercent(returnRate)})\n\n`;
+      });
+
+      const totalProfitLoss = totalValueUnified - totalInvestedUnified;
+      const totalReturnPct = totalInvestedUnified > 0 ? (totalProfitLoss / totalInvestedUnified) * 100 : 0;
+
+      prompt += `총 투자금액: ${formatCurrency(totalInvestedUnified, 'KRW')}\n`;
+      prompt += `총 평가금액: ${formatCurrency(totalValueUnified, 'KRW')}\n`;
+      prompt += `총 수익률: ${totalReturnPct.toFixed(2)}%\n\n`;
+      
+      prompt += `이 포트폴리오를 분석하여 다음 항목을 한국어로 답변하세요:\n`;
+      prompt += `1. 포트폴리오 집중도 및 분산투자 평가\n`;
+      prompt += `2. 주목할 종목과 그 이유\n`;
+      prompt += `3. 리스크 관리 관점의 조언\n`;
+      prompt += `4. 전반적인 포트폴리오 개선 제안\n\n`;
+      prompt += `※ 투자는 원금 손실 가능성이 있으며, 본 내용은 참고용 의견입니다.`;
+
+      // API details
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent?key=${AppState.apiKey}`;
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.7,
+              maxOutputTokens: 1500
+            }
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP Error Status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        
+        // Safe check structure returned by Gemini API
+        if (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0]) {
+          const responseText = data.candidates[0].content.parts[0].text;
+          
+          // Display response converting newlines
+          responseBox.innerHTML = responseText.replace(/\n/g, '<br>');
+          responseBox.classList.remove('hidden');
+
+          // Append to history log
+          const historyLog = {
+            timestamp: new Date().toISOString(),
+            response: responseText
+          };
+          
+          // Add to beginning of history array, keeping last 5
+          AppState.aiHistory.unshift(historyLog);
+          if (AppState.aiHistory.length > 5) {
+            AppState.aiHistory = AppState.aiHistory.slice(0, 5);
+          }
+          
+          saveState();
+          renderAIHistory();
+        } else {
+          throw new Error('API 응답 형식에 조언 텍스트가 포함되어 있지 않습니다.');
+        }
+
+      } catch (err) {
+        console.error('⚠️ Gemini API Advice Request Failed:', err);
+        responseBox.innerHTML = `<span class="text-rose-500 font-bold">⚠️ 오류: ${err.message}</span><br>API 키가 올바른지 혹은 인터넷 연결을 다시 한번 확인해 주세요.`;
+        responseBox.classList.remove('hidden');
+      } finally {
+        // Restore buttons and loading animations
+        loader.classList.add('hidden');
+        adviceBtn.disabled = false;
+        adviceBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      }
+    }
+
+    /**
+     * Renders recent advisor history inside panel listings.
+     * @returns {void}
+     */
+    function renderAIHistory() {
+      const container = document.getElementById('ai-history-list');
+      container.innerHTML = '';
+
+      if (AppState.aiHistory.length === 0) {
+        container.innerHTML = `<li class="text-[10px] text-slate-400 dark:text-slate-500 italic py-1">이전 조언 기록이 없습니다.</li>`;
+        return;
+      }
+
+      AppState.aiHistory.forEach((item, index) => {
+        const dateStr = formatKoreanDate(item.timestamp);
+        // Extracts first 50 chars as snippet description
+        const snippet = item.response.substring(0, 50).replace(/\n/g, ' ') + (item.response.length > 50 ? '...' : '');
+
+        const listItem = document.createElement('li');
+        listItem.className = 'p-2.5 bg-slate-100/50 dark:bg-slate-900/50 border border-slate-200/40 dark:border-slate-800/40 rounded-xl flex flex-col gap-1 cursor-pointer transition-all hover:bg-slate-200/50 dark:hover:bg-slate-800/50';
+        listItem.title = '이 조언 불러오기';
+        
+        // Attach interactive click handler to reload recommendation text in active box
+        listItem.addEventListener('click', () => {
+          const responseBox = document.getElementById('ai-response-box');
+          responseBox.innerHTML = item.response.replace(/\n/g, '<br>');
+          responseBox.classList.remove('hidden');
+          responseBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        listItem.innerHTML = `
+          <div class="flex items-center justify-between text-[9px] text-slate-400 dark:text-slate-500 font-semibold">
+            <span>${dateStr}</span>
+            <span class="text-[8px] bg-slate-200 dark:bg-slate-800 px-1 py-0.5 rounded">기록 #${index + 1}</span>
+          </div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300 font-medium truncate">${snippet}</p>
+        `;
+        container.appendChild(listItem);
+      });
+    }
+
+    /* =========================================================================
+       [7] Global Actions / Settings / Bindings
+       ========================================================================= */
+
+    /**
+     * Saves input API Key values to AppState and localStorage.
+     * Updates button visual feedback for 2 seconds.
+     * @returns {void}
+     */
+    function saveApiKey() {
+      const inputEl = document.getElementById('api-key-input');
+      const saveBtn = document.getElementById('save-api-key-btn');
+      
+      AppState.apiKey = inputEl.value.trim();
+      saveState();
+
+      // Temporarily toggle text to "✓ 저장됨" for 2 seconds
+      const originalText = saveBtn.textContent;
+      saveBtn.textContent = '✓ 저장됨';
+      saveBtn.classList.remove('bg-brand-600', 'hover:bg-brand-700');
+      saveBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+      saveBtn.disabled = true;
+
+      setTimeout(() => {
+        saveBtn.textContent = originalText;
+        saveBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+        saveBtn.classList.add('bg-brand-600', 'hover:bg-brand-700');
+        saveBtn.disabled = false;
+      }, 2000);
+    }
+
+    /**
+     * Toggles Dark Mode styles.
+     * Applies/removes 'dark' style tags from Root HTML tags and saves status.
+     * @returns {void}
+     */
+    function toggleDarkMode() {
+      AppState.isDarkMode = !AppState.isDarkMode;
+      document.documentElement.classList.toggle('dark', AppState.isDarkMode);
+      saveState();
+      
+      // Update charts text/grid colors for dynamic theme transition
+      renderCharts();
+    }
+
+    /**
+     * Binds click events, loading configurations on initialization.
+     * @returns {void}
+     */
+    function initializeEvents() {
+      // Inputs keypress listener
+      document.getElementById('save-api-key-btn').addEventListener('click', saveApiKey);
+      document.getElementById('theme-toggle-btn').addEventListener('click', toggleDarkMode);
+      document.getElementById('add-stock-btn').addEventListener('click', handleAddStockClick);
+      
+      // Modal controls
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      document.getElementById('modal-cancel-btn').addEventListener('click', closeModal);
+      document.getElementById('modal-save-btn').addEventListener('click', saveStock);
+      
+      // Close modal by clicking background mask
+      document.getElementById('stock-modal').addEventListener('click', (event) => {
+        if (event.target === document.getElementById('stock-modal')) {
+          closeModal();
+        }
+      });
+
+      // AI Advisor Actions
+      document.getElementById('get-advice-btn').addEventListener('click', requestAIAdvice);
+    }
+
+    // Initialize application on window DOMContentLoaded
+    window.addEventListener('DOMContentLoaded', () => {
+      // 1. Load data
+      loadState();
+
+      // 2. Initialize UI Settings
+      document.getElementById('api-key-input').value = AppState.apiKey;
+      document.documentElement.classList.toggle('dark', AppState.isDarkMode);
+
+      // 3. Setup event listeners
+      initializeEvents();
+
+      // 4. Render Layout
+      renderApp();
+      renderAIHistory();
+    });
+  </script>
+</body>
+</html>
